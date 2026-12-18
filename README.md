@@ -46,15 +46,7 @@ Keep API keys in `.env.local` and never commit secret files. API usage depends o
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    UI[Next.js browser UI] -->|FormData POST| API[/api/analyze route]
-    API -->|Validate type and size| Sharp[Sharp image processing]
-    Sharp -->|Resized JPEG| Vision[Gemini vision analysis]
-    Vision -->|Structured JSON| Zod[Zod response validation]
-    Zod -->|Observations and factors| Scoring[Deterministic scoring]
-    Scoring -->|Report| UI
-```
+c:\Users\Khanna\Documents\diagram.svg
 
 ### Request flow
 
