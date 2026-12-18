@@ -46,7 +46,7 @@ Keep API keys in `.env.local` and never commit secret files. API usage depends o
 
 ## Architecture
 
-c:\Users\Khanna\Documents\diagram.svg
+![alt text](diagram.svg)
 
 ### Request flow
 
