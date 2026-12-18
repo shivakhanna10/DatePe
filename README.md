@@ -29,7 +29,7 @@ Open `.env.local` and set:
 
 ```dotenv
 GEMINI_API_KEY=your_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash
 ```
 
 Create an API key from Google AI Studio: https://aistudio.google.com/apikey
@@ -80,15 +80,6 @@ The scoring module uses weighted factor scores and independent rule checks:
 - Background: 8%
 - Natural presentation: 6%
 
-These weights and thresholds are initial engineering heuristics, not empirically calibrated match predictions. A score of 7 is the initial suitability threshold.
-
-Resolution, face visibility, obscuration, and safety checks are applied independently from the weighted numerical score. The application does not perform facial identification or attractiveness scoring.
-
-### Privacy and safety
-
-Photos are sent to Gemini for analysis. The application does not include a database or login and does not persist uploaded photos in application storage.
-
-Use only photos for which the subject has consented. The AI can make mistakes or exhibit bias, so outputs should be treated as photography guidance rather than factual or definitive judgments.
 
 ## Testing
 
@@ -103,5 +94,3 @@ Create a production build:
 ```bash
 npm run build
 ```
-
-Before deployment, manually verify JPG, PNG, and WebP uploads, invalid files, low-resolution images, group photos, obscured faces, missing API keys, quota errors, three-photo ranking, mobile layout, and report download.
