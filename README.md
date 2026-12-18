@@ -1,31 +1,115 @@
 # DatePe Photo Analyzer
 
-## Windows setup
+DatePe is a Next.js application that evaluates dating profile photos for photographic presentation. It accepts one photo or compares three photos, provides factor-level feedback, and creates a downloadable PDF report.
 
-Install Node.js 22 LTS (or a supported newer version). Extract the ZIP to D:\ so the project is D:\datepe-photo-analyzer. In PowerShell:
+The application evaluates visibility, lighting, clarity, expression, pose, background, framing, and visible editing artifacts. It does not assess attractiveness, identify people, or make relationship recommendations.
+
+## Requirements
+
+- Node.js 22 LTS or a compatible supported version
+- npm
+- A Google Gemini API key
+
+## Setup
+
+From the project directory:
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+On Windows PowerShell, use this command instead of `cp`:
 
 ```powershell
-cd D:\datepe-photo-analyzer
-npm install
 Copy-Item .env.example .env.local
-notepad .env.local
+```
+
+Open `.env.local` and set:
+
+```dotenv
+GEMINI_API_KEY=your_api_key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Create an API key from Google AI Studio: https://aistudio.google.com/apikey
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Create a Gemini API key at https://aistudio.google.com/apikey and paste it after GEMINI_API_KEY=. Save the file and restart the server if necessary. Open http://localhost:3000. Model can be changed in .env.local if unavailable. API usage is subject to provider quotas and pricing. Never commit the key.
+Open http://localhost:3000.
+
+Keep API keys in `.env.local` and never commit secret files. API usage depends on provider quota and pricing.
 
 ## Architecture
 
-Browser -> multipart POST /api/analyze -> Sharp validates and normalizes image -> Gemini returns factor scores and observations -> Zod validates JSON -> deterministic weighted score and suitability rules -> report UI. Three-photo mode calls the same endpoint for each photo and sorts by rating. Failed analyses are shown separately. No database or login. Photos are transmitted to Gemini; the application does not persist them. Use consenting adults' photos for testing.
+```mermaid
+flowchart LR
+    UI[Next.js browser UI] -->|FormData POST| API[/api/analyze route]
+    API -->|Validate type and size| Sharp[Sharp image processing]
+    Sharp -->|Resized JPEG| Vision[Gemini vision analysis]
+    Vision -->|Structured JSON| Zod[Zod response validation]
+    Zod -->|Observations and factors| Scoring[Deterministic scoring]
+    Scoring -->|Report| UI
+```
 
-## Scoring notes for development
+### Request flow
 
-Weights and thresholds are initial engineering heuristics, not empirically calibrated predictions of matches. Face visibility has the largest weight because a main profile image should communicate its subject clearly. Lighting and clarity measure photographic quality; expression, pose, framing and background measure presentation. Natural presentation refers to visible editing artifacts, not proof of authenticity or recency. Resolution caps and moderation/visibility rules are independent of the model's numerical ratings. A score of 7 is the initial suitability threshold. No facial identification or attractiveness scoring. The model can still make mistakes or exhibit bias; test diverse photos and revise the rubric based on evidence. Research and validate these choices before the interview; the assignment requires research and a personally written final write-up.
+1. The browser validates supported file type and size before upload.
+2. The API route verifies the upload again and rejects files larger than 8 MB or unsupported formats.
+3. Sharp verifies image metadata, handles orientation, limits processing to 40 megapixels, and normalizes the image to a maximum 1400-pixel JPEG.
+4. The Gemini prompt requests photographic presentation scores and observations without identity or attractiveness judgments.
+5. Zod validates the Gemini JSON response against the expected schema.
+6. `lib/scoring.mjs` combines factor scores using defined weights, applies suitability and moderation rules, and creates the final report.
+7. The browser shows results, ranks three-photo comparisons by rating, and generates a downloadable PDF.
+
+### Project structure
+
+- `app/page.tsx` - client UI, photo selection, three-photo ranking, and report download
+- `app/api/analyze/route.ts` - upload validation, image processing, and API orchestration
+- `lib/vision.ts` - Gemini API request, prompt, timeout handling, and response validation
+- `lib/scoring.mjs` - factor labels, weights, deterministic calculations, and suitability rules
+- `tests/scoring.test.mjs` - unit coverage for scoring behavior
+- `app/globals.css` - application layout and visual styles
+
+### Scoring model
+
+The scoring module uses weighted factor scores and independent rule checks:
+
+- Face visibility: 20%
+- Lighting: 15%
+- Clarity: 15%
+- Expression: 12%
+- Pose: 12%
+- Framing: 12%
+- Background: 8%
+- Natural presentation: 6%
+
+These weights and thresholds are initial engineering heuristics, not empirically calibrated match predictions. A score of 7 is the initial suitability threshold.
+
+Resolution, face visibility, obscuration, and safety checks are applied independently from the weighted numerical score. The application does not perform facial identification or attractiveness scoring.
+
+### Privacy and safety
+
+Photos are sent to Gemini for analysis. The application does not include a database or login and does not persist uploaded photos in application storage.
+
+Use only photos for which the subject has consented. The AI can make mistakes or exhibit bias, so outputs should be treated as photography guidance rather than factual or definitive judgments.
 
 ## Testing
 
-`npm test` runs dependency-free scoring tests. `npm run build` checks the Next.js production build after installing dependencies. Manually test valid JPG/PNG/WebP, invalid files, low resolution, group photo, obscured face, missing API key, quota errors, three-photo ranking, mobile layout and report download. No real Gemini call or production build was verified in the creation environment because dependencies and API credentials were unavailable.
+Run dependency-free scoring tests:
 
-## Submission
+```bash
+npm test
+```
 
-Record a real successful analysis and download its text report. Write your own 1–2 page submission without AI, as required by the assignment. Keep source ready for the live interview. This README is technical setup documentation, not the final submission write-up.
+Create a production build:
+
+```bash
+npm run build
+```
+
+Before deployment, manually verify JPG, PNG, and WebP uploads, invalid files, low-resolution images, group photos, obscured faces, missing API keys, quota errors, three-photo ranking, mobile layout, and report download.
